@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elektrostatische Influenz - Rollende Dose</title>
+    <!-- Tailwind CSS für das Design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-8 font-sans">
+    
+    <div class="max-w-5xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <div class="text-center space-y-3">
+            <div class="inline-flex items-center justify-center p-3 bg-blue-100 text-blue-700 rounded-full mb-2">
+                <i data-lucide="zap" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900">Elektrostatische Influenz</h1>
+            <p class="text-slate-600 max-w-2xl mx-auto text-lg">
+                Beobachte die Ladungstrennung in einer liegenden Getränkedose. Durch die Influenz wird die Dose vom geladenen Stab angezogen.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Main Simulation Area -->
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                    <h2 class="font-semibold text-slate-700 flex items-center gap-2">
+                        <i data-lucide="settings-2" class="w-5 h-5"></i> Simulation (Rollende Dose)
+                    </h2>
+                </div>
+                <div class="p-4 flex justify-center items-center bg-white aspect-video relative">
+                    <canvas 
+                        id="simCanvas" 
+                        class="w-full h-auto max-w-[800px] shadow-inner rounded-lg bg-white"
+                        style="aspect-ratio: 16/9;"
+                    ></canvas>
+                </div>
+            </div>
+
+            <!-- Control Panel & Explanations -->
+            <div class="space-y-6">
+                
+                <!-- Controls -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                    <h3 class="font-semibold text-slate-900 text-lg border-b border-slate-100 pb-2">Steuerung</h3>
+                    
+                    <!-- Slider -->
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center text-sm font-medium text-slate-600">
+                            <span>Nah</span>
+                            <span>Abstand des Stabes</span>
+                            <span>Fern</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="distanceSlider"
+                            min="0" 
+                            max="100" 
+                            value="100"
+                            class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                        />
+                    </div>
+
+                    <!-- Charge Toggle -->
+                    <div class="space-y-3">
+                        <span class="text-sm font-medium text-slate-600 block">Ladung des Stabes</span>
+                        <div class="flex bg-slate-100 p-1 rounded-xl">
+                            <button
+                                id="btnPositive"
+                                class="flex-1 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 text-slate-500 hover:text-slate-700"
+                            >
+                                Positiv (+)
+                            </button>
+                            <button
+                                id="btnNegative"
+                                class="flex-1 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 bg-white shadow-sm text-blue-600 border border-slate-200"
+                            >
+                                Negativ (-)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Info Box -->
+                <div class="bg-blue-50 p-6 rounded-2xl shadow-sm border border-blue-100 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i data-lucide="info" class="w-16 h-16"></i>
+                    </div>
+                    <h3 id="infoTitle" class="font-bold text-blue-900 text-lg mb-3 relative z-10">
+                        Lade...
+                    </h3>
+                    <p id="infoDesc" class="text-blue-800 leading-relaxed relative z-10">
+                        Lade...
+                    </p>
+                </div>
+
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // Icons initialisieren
+        lucide.createIcons();
+
+        // State Variablen
+        let distance = 100;
+        let chargeType = 'negative';
+
+        // DOM Elemente
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const slider = document.getElementById('distanceSlider');
+        const btnPositive = document.getElementById('btnPositive');
+        const btnNegative = document.getElementById('btnNegative');
+        const infoTitle = document.getElementById('infoTitle');
+        const infoDesc = document.getElementById('infoDesc');
+
+        // Event Listeners
+        slider.addEventListener('input', (e) => {
+            distance = Number(e.target.value);
+            update();
+        });
+
+        btnPositive.addEventListener('click', () => {
+            chargeType = 'positive';
+            btnPositive.className = "flex-1 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 bg-white shadow-sm text-red-600 border border-slate-200";
+            btnNegative.className = "flex-1 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 text-slate-500 hover:text-slate-700";
+            update();
+        });
+
+        btnNegative.addEventListener('click', () => {
+            chargeType = 'negative';
+            btnNegative.className = "flex-1 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 bg-white shadow-sm text-blue-600 border border-slate-200";
+            btnPositive.className = "flex-1 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 text-slate-500 hover:text-slate-700";
+            update();
+        });
+
+        // Texte aktualisieren
+        function updateExplanation() {
+            const isNegative = chargeType === 'negative';
+            
+            if (distance > 80) {
+                infoTitle.textContent = "Ausgangssituation";
+                infoDesc.innerHTML = "Die liegende Getränkedose ist elektrisch neutral.<br>Im Metall sind die positiven Atomrümpfe fest gebunden.<br>Die negativen Elektronen sind frei beweglich und gleichmäßig in der Dose verteilt.";
+            } else if (distance > 20) {
+                infoTitle.textContent = "Annäherung des geladenen Stabs";
+                if (isNegative) {
+                    infoDesc.innerHTML = "Ein negativ geladener PVC-Stab wird an die Dose angenähert.<br>Da sich gleichnamige Ladungen abstoßen, werden die Elektronen in der Dose vom Stab weggedrückt.<br>Sie verschieben sich auf die dem Stab abgewandte Seite.";
+                } else {
+                    infoDesc.innerHTML = "Ein positiv geladener Stab wird an die Dose angenähert.<br>Da sich ungleichnamige Ladungen anziehen, werden die Elektronen in der Dose vom Stab angezogen.<br>Sie verschieben sich auf die dem Stab zugewandte Seite.";
+                }
+            } else {
+                infoTitle.textContent = "Ladungstrennung (Influenz) & Anziehung";
+                if (isNegative) {
+                    infoDesc.innerHTML = "Durch die Verschiebung entsteht eine ungleiche Ladungsverteilung:<br><br>&bull; Die Seite zum Stab hin hat Elektronenmangel &rarr; ist positiv geladen.<br>&bull; Die abgewandte Seite hat Elektronenüberschuss &rarr; ist negativ geladen.<br><br>Diese Ladungstrennung nennt man Influenz.<br><strong>Da die positiv geladene Seite näher am Stab ist als die negative, überwiegt die Anziehungskraft. Die Dose rollt auf den Stab zu!</strong>";
+                } else {
+                    infoDesc.innerHTML = "Durch die Verschiebung entsteht eine ungleiche Ladungsverteilung:<br><br>&bull; Die Seite zum Stab hin hat Elektronenüberschuss &rarr; ist negativ geladen.<br>&bull; Die abgewandte Seite hat Elektronenmangel &rarr; ist positiv geladen.<br><br>Diese Ladungstrennung nennt man Influenz.<br><strong>Da die negativ geladene Seite näher am Stab ist als die positive, überwiegt die Anziehungskraft. Die Dose rollt auf den Stab zu!</strong>";
+                }
+            }
+        }
+
+        // Canvas zeichnen
+        function drawCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const width = 800;
+            const height = 450;
+            
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Draw Environment (Table)
+            const tableY = 385;
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, tableY, width, height - tableY);
+            ctx.beginPath();
+            ctx.moveTo(0, tableY);
+            ctx.lineTo(width, tableY);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 2. Calculate Physics / Attraction
+            // Wenn der Stab sehr nah ist (distance < 20), wird die Dose herangezogen ("rollt")
+            let pull = 0;
+            if (distance <= 20) {
+                pull = (20 - distance) * 3.5; // Zieht die Dose bis zu 70 Pixel nach links
+            }
+
+            const canWidth = 200;
+            const canHeight = 120;
+            const canX = 450 - pull; // Ausgangsposition ist 450, wandert nach links
+            const canY = tableY - canHeight;
+            const centerY = canY + canHeight / 2;
+
+            // 3. Draw Beverage Can (Liegend)
+            // Farbverlauf von oben nach unten (für den 3D-Zylinder-Effekt)
+            const canGradient = ctx.createLinearGradient(0, canY, 0, canY + canHeight);
+            canGradient.addColorStop(0, '#94a3b8');
+            canGradient.addColorStop(0.2, '#f1f5f9');
+            canGradient.addColorStop(0.5, '#cbd5e1');
+            canGradient.addColorStop(0.8, '#f1f5f9');
+            canGradient.addColorStop(1, '#64748b');
+
+            // Linker Dosenboden (gewölbt)
+            ctx.beginPath();
+            ctx.ellipse(canX, centerY, 15, canHeight / 2, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#64748b'; // Etwas dunkler für die Tiefe
+            ctx.fill();
+
+            // Dosenkörper
+            ctx.fillStyle = canGradient;
+            ctx.fillRect(canX, canY, canWidth, canHeight);
+
+            // Rechter Dosendeckel (mit Öffnung)
+            ctx.beginPath();
+            ctx.ellipse(canX + canWidth, centerY, 15, canHeight / 2, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fill();
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Umrisse (Kanten) nachziehen für besseren Look
+            ctx.beginPath();
+            ctx.moveTo(canX, canY); ctx.lineTo(canX + canWidth, canY); // Kante oben
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(canX, canY + canHeight); ctx.lineTo(canX + canWidth, canY + canHeight); // Kante unten
+            ctx.stroke();
+            
+            // Linker Umrissbogen
+            ctx.beginPath();
+            ctx.ellipse(canX, centerY, 15, canHeight / 2, 0, Math.PI / 2, Math.PI * 1.5);
+            ctx.stroke();
+
+            // Öffnungslasche (auf dem rechten Deckel)
+            ctx.beginPath();
+            ctx.ellipse(canX + canWidth, centerY, 4, 12, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Calculate Influenz (Ladungstrennung im Inneren)
+            const maxShift = 100; 
+            const influence = (100 - distance) / 100; 
+            const shiftMagnitude = Math.pow(influence, 1.5) * maxShift; 
+            const shift = chargeType === 'negative' ? shiftMagnitude : -shiftMagnitude;
+
+            // 5. Draw Charges inside the Can
+            const rows = 3; // 3 Zeilen in der Höhe
+            const cols = 6; // 6 Spalten in der Breite
+            const startX = canX + 30; // Startpunkt X (relativ zur Dose)
+            const startY = canY + 25; // Startpunkt Y
+            const spacingX = (canWidth - 60) / (cols - 1);
+            const spacingY = (canHeight - 50) / (rows - 1);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 14px Arial';
+
+            // Atomrümpfe (festes Gitter, bewegen sich exakt mit der Dose mit)
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const posX = startX + c * spacingX;
+                    const posY = startY + r * spacingY;
+
+                    ctx.beginPath();
+                    ctx.arc(posX, posY, 14, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fee2e2';
+                    ctx.fill();
+                    ctx.strokeStyle = '#f87171';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.fillText('+', posX, posY + 1); 
+                }
+            }
+
+            // Elektronen (beweglich, Stau-Effekt an den Seiten)
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const posX = startX + c * spacingX;
+                    const posY = startY + r * spacingY;
+
+                    let targetX = posX + shift;
+                    let elY = posY + 18; // Leicht nach unten versetzt für Sichtbarkeit
+                    let elX = targetX;
+
+                    const paddingX = 22; // Begrenzung vor den Deckeln
+                    const leftWall = canX + paddingX;
+                    const rightWall = canX + canWidth - paddingX;
+                    
+                    if (shift > 0) {
+                        // Schub nach rechts
+                        const layerWall = rightWall - (cols - 1 - c) * 12; 
+                        if (targetX > layerWall) {
+                            elX = layerWall; 
+                            const excess = targetX - layerWall;
+                            // Nach oben/unten fächern (Mittlere Reihe r=1 bleibt zentriert)
+                            elY += (r - 1) * excess * 0.35; 
+                        }
+                    } else if (shift < 0) {
+                        // Schub nach links
+                        const layerWall = leftWall + c * 12; 
+                        if (targetX < layerWall) {
+                            elX = layerWall; 
+                            const excess = layerWall - targetX;
+                            elY += (r - 1) * excess * 0.35; 
+                        }
+                    }
+
+                    // Begrenzung oben und unten (Wände der Dose)
+                    elY = Math.max(canY + 16, Math.min(canY + canHeight - 16, elY));
+
+                    ctx.beginPath();
+                    ctx.arc(elX, elY, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = '#dbeafe'; 
+                    ctx.fill();
+                    ctx.strokeStyle = '#60a5fa';
+                    ctx.stroke();
+                    ctx.fillStyle = '#1d4ed8';
+                    ctx.fillText('-', elX, elY + 1);
+                }
+            }
+
+            // 6. Draw the Charged Rod (Waagrecht, in der Luft)
+            const rodWidth = 400; // Lang genug, damit er links aus dem Bild ragt
+            const rodHeight = 44;
+            const rodY = centerY - rodHeight / 2; // Auf Höhe der Dosenmitte
+            
+            // Die Spitze des Stabes wandert von x=100 (fern) bis x=360 (nah)
+            const tipX = 100 + (100 - distance) * 2.6; 
+            const rodX = tipX - rodWidth;
+
+            // Farbverlauf von oben nach unten (Zylinder-Effekt waagrecht)
+            const rodGradient = ctx.createLinearGradient(0, rodY, 0, rodY + rodHeight);
+            if (chargeType === 'negative') {
+                rodGradient.addColorStop(0, '#2563eb');
+                rodGradient.addColorStop(0.5, '#60a5fa');
+                rodGradient.addColorStop(1, '#1d4ed8');
+            } else {
+                rodGradient.addColorStop(0, '#dc2626');
+                rodGradient.addColorStop(0.5, '#f87171');
+                rodGradient.addColorStop(1, '#b91c1c');
+            }
+
+            ctx.fillStyle = rodGradient;
+            ctx.beginPath();
+            ctx.roundRect(rodX, rodY, rodWidth, rodHeight, 12);
+            ctx.fill();
+            
+            ctx.strokeStyle = chargeType === 'negative' ? '#1e3a8a' : '#7f1d1d';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Ladungssymbole auf dem Stab zeichnen
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 28px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            for (let i = 0; i < 6; i++) {
+                // Symbole von der Spitze aus nach links verteilen
+                const symbolX = tipX - 30 - i * 50;
+                // Nur zeichnen, wenn es im sichtbaren Bereich des Bildschirms ist
+                if (symbolX > 0) {
+                    ctx.fillText(chargeType === 'negative' ? '-' : '+', symbolX, centerY + 2);
+                }
+            }
+        }
+
+        // Haupt-Update Funktion
+        function update() {
+            updateExplanation();
+            drawCanvas();
+        }
+
+        // Initiale Ausführung
+        update();
+
+    </script>
+</body>
+</html>
